@@ -405,17 +405,27 @@
             </tr>
           </thead>
           <tbody>
-            <tr
-              v-for="r in results"
-              :key="r.id"
-              @click="openChainDetail(r)"
-              :class="{ selected: selectedChain && selectedChain.id === r.id }"
-            >
-              <td class="mono">{{ r.protein_name || '—' }}</td>
-              <td class="mono">{{ r.pdb_id }}</td>
-              <td>{{ r.organism_name }}</td>
-              <td class="mono">{{ r.chain_name }}</td>
-            </tr>
+            <template v-for="r in results">
+              <tr
+                :key="r.id"
+                @click="openChainDetail(r)"
+                :class="{ selected: selectedChain && selectedChain.id === r.id }"
+              >
+                <td class="mono">{{ r.protein_name || '—' }}</td>
+                <td class="mono">{{ r.pdb_id }}</td>
+                <td>{{ r.organism_name }}</td>
+                <td class="mono">{{ r.chain_name }}</td>
+              </tr>
+              <tr
+                v-if="selectedChain && selectedChain.id === r.id"
+                :key="`viewer-${r.id}`"
+                class="chain-viewer-row"
+              >
+                <td colspan="4">
+                  <StructureViewer :pdb-id="r.pdb_id" :chain-id="r.chain_name" />
+                </td>
+              </tr>
+            </template>
           </tbody>
         </table>
         <div v-else-if="!loading" class="muted empty">No chains match the current filters.</div>
@@ -454,25 +464,6 @@
         </div>
       </aside>
 
-      <aside v-if="activeMode === 'structures' && selectedChain" class="detail detail-structure">
-        <header class="detail-header">
-          <h3>3D Structure Viewer</h3>
-          <button type="button" class="close-btn" @click="selectedChain = null" aria-label="Close">×</button>
-        </header>
-        <div class="viewer-placeholder">
-          <div class="viewer-stub">
-            <div class="viewer-stub-icon">◳</div>
-            <div class="viewer-stub-headline">Still in Development</div>
-            <div class="viewer-stub-sub">An interactive 3D viewer for the selected chain is coming soon.</div>
-          </div>
-        </div>
-        <dl class="kv kv-compact">
-          <dt>PDB</dt><dd class="mono">{{ selectedChain.pdb_id }}</dd>
-          <dt>Organism</dt><dd>{{ selectedChain.organism_name }}</dd>
-          <dt>Protein</dt><dd class="mono">{{ selectedChain.protein_name }}</dd>
-          <dt>Chain</dt><dd class="mono">{{ selectedChain.chain_name }}</dd>
-        </dl>
-      </aside>
 
       <div
         v-show="activeMode === 'alignments' && selectedAlignment"
@@ -497,6 +488,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom';
 import TaxTree from './TaxTree.vue';
+import StructureViewer from './StructureViewer.vue';
 import MsaViewer from './MsaViewer.js';
 import initialState from './MainPageVars.js';
 
@@ -519,7 +511,7 @@ const EMPTY_FILTER_OPTIONS = {
 
 export default {
   name: 'MainPage',
-  components: { TaxTree },
+  components: { TaxTree, StructureViewer },
   data() {
     return {
       ...initialState(),
@@ -834,7 +826,7 @@ export default {
       this.onStructureFilterChange();
     },
     openChainDetail(row) {
-      this.selectedChain = row;
+      this.selectedChain = this.selectedChain && this.selectedChain.id === row.id ? null : row;
     },
     async openDetail(pdataId) {
       this.detailLoading = true;
@@ -1621,44 +1613,13 @@ export default {
 }
 .guide-step:first-child { margin-top: 12px; }
 
-/* ─── STRUCTURE DETAIL / 3D VIEWER PLACEHOLDER ─────────── */
-.detail-structure .detail-header h3 {
-  font-family: var(--font-display);
-  font-size: 19px;
-  letter-spacing: -0.015em;
+/* ─── STRUCTURE: inline 3D viewer row ──────────────────── */
+.results-table tbody tr.chain-viewer-row,
+.results-table tbody tr.chain-viewer-row:hover {
+  cursor: default;
+  background: var(--purple-tint);
 }
-.viewer-placeholder {
-  margin: 18px 0 20px;
-  border: 1.5px dashed var(--purple);
-  border-radius: 10px;
-  background: linear-gradient(135deg, var(--purple-tint) 0%, #ffffff 100%);
-  padding: 40px 28px;
-  text-align: center;
-}
-.viewer-stub-icon {
-  font-size: 44px;
-  line-height: 1;
-  color: var(--purple-deep);
-  opacity: 0.55;
-  margin-bottom: 14px;
-}
-.viewer-stub-headline {
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 22px;
-  letter-spacing: -0.015em;
-  color: var(--purple-deep);
-  margin-bottom: 8px;
-}
-.viewer-stub-sub {
-  font-size: 13px;
-  color: var(--ink-subtle);
-  max-width: 320px;
-  margin: 0 auto;
-  line-height: 1.55;
-}
-.kv-compact {
-  font-size: 12.5px;
-  opacity: 0.85;
+.chain-viewer-row > td {
+  padding: 4px 16px 18px;
 }
 </style>

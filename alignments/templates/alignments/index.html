@@ -26,7 +26,11 @@
 </head>
 <body>
     <div id="app"></div>
-    <script>window.APP_PREFIX = "{{ app_prefix|default:'' }}";</script>
+    <script>
+      window.APP_PREFIX = "{{ app_prefix|default:'' }}";
+      window.MOLSTAR_JS = "{% static 'vendor/pdbe-molstar/pdbe-molstar-plugin.js' %}";
+      window.MOLSTAR_CSS = "{% static 'vendor/pdbe-molstar/pdbe-molstar-light.css' %}";
+    </script>
     {% render_bundle 'main' %}
 </body>
 </html>

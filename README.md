@@ -17,6 +17,7 @@ A Django + Vue web app for browsing mitochondrial- and plastid-ribosomal protein
 | Build | Webpack 4 + vue-loader 15 | entry `./static/js/index.js`, output `static/bundles/` |
 | Integration | `django-webpack-loader` | `{% render_bundle 'main' %}` in `index.html` |
 | MSA viewer | Compiled UMD (`MSAV.umd.js`) | React under the hood, mounted alongside Vue via `ReactDOM.render`. Wiring deferred to phase 2. |
+| 3D structure viewer | `pdbe-molstar` 3.12.0 (Mol*) | Vendored in `static/vendor/pdbe-molstar/`, loaded on demand by `StructureViewer.vue`; structures are fetched client-side from PDBe by PDB id, chain highlighted by `auth_asym_id`. |
 | Python venv | `.venv` (Python 3.10) | Project-local, gitignored. **Use this venv for every Python command.** |
 
 ---
