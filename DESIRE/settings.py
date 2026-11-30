@@ -150,7 +150,7 @@ _rel = os.environ.get('PLATFORM_RELATIONSHIPS')
 if _rel:
     _creds = json.loads(base64.b64decode(_rel))['database'][0]
     DATABASES['default']['NAME'] = 'main'             # Django's own tables
-    DATABASES['mito']['NAME'] = 'DESIRE_mito_as1'     # imported research data
+    DATABASES['mito']['NAME'] = 'desire_mito_as1'     # imported research data (lowercase schema on PSH)
     for _alias in ('default', 'mito'):
         _db = DATABASES[_alias]
         _db['HOST'] = _creds['host']

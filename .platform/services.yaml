@@ -1,16 +1,19 @@
 # Managed MySQL (Oracle MySQL 8.0, matching the source apollo2 DB).
 # Two schemas: `main` holds Django's own tables (default connection);
-# `DESIRE_mito_as1` holds the imported mito research data (mito connection).
+# `desire_mito_as1` holds the imported mito research data (mito connection).
+# Platform.sh requires schema names to be lowercase ([0-9a-z_]); the source is
+# `DESIRE_mito_as1` but only the schema name changes case — the table names
+# (Alignment, Polymer_data, ...) are preserved by the dump.
 db:
   type: oracle-mysql:8.0
   disk: 2048
   configuration:
     schemas:
       - main
-      - DESIRE_mito_as1
+      - desire_mito_as1
     endpoints:
       app:
-        default_schema: DESIRE_mito_as1
+        default_schema: desire_mito_as1
         privileges:
           main: admin
-          DESIRE_mito_as1: admin
+          desire_mito_as1: admin
