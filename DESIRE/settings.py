@@ -91,10 +91,6 @@ WSGI_APPLICATION = 'DESIRE.wsgi.application'
 
 # Database
 # https://docs.djangoproject.com/en/2.1/ref/settings/#databases
-DATABASE_APPS_MAPPING = {
-    'ncRNA' : 'ncRNA'
-}
-
 DATABASES = {
     'default': {
         'NAME': 'DESIRE',
@@ -122,20 +118,6 @@ DATABASES = {
         },
     },
 
-    # Required by the patched Django in ~/ncRNA/.venv which does
-    # `ncRNA_connection = connections['ncRNA']` at import time.
-    'ncRNA' : {
-        'NAME': 'lncRNA_RBP_DB',
-        'ENGINE': 'mysql.connector.django',
-        'USER':  os.environ['DJANGO_USERNAME'],
-        'PASSWORD': os.environ['DJANGO_PASSWORD'],
-        'HOST': '130.207.36.76',
-        'PORT': '3306',
-        'OPTIONS': {
-          'autocommit': True,
-          'use_pure': True,
-        },
-    }
 }
 
 
