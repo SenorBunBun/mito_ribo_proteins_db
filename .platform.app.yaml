@@ -41,12 +41,11 @@ hooks:
     # --- Django static pipeline ---
     python manage.py collectstatic --noinput
 
-  deploy: |
-    set -eu
-    # `default` points at the managed DB's `main` schema; create Django's
-    # own tables there. The mito (DESIRE_mito_as1) tables are managed=False
-    # and come from the data import, so migrate never touches them.
-    python manage.py migrate --noinput
+  # NOTE: `migrate` is intentionally NOT in the deploy hook. On the first
+  # deploy that provisions the DB, a failing hook fails the whole deploy and
+  # the service never finishes coming up. Django's own tables live in `main`
+  # and are created by scripts/sync_mito_db.sh (which runs migrate after the
+  # data load); the mito API only reads the (managed=False) mito schema.
 
 web:
   commands:
