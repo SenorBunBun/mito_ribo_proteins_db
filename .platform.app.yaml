@@ -18,7 +18,7 @@ variables:
 # Managed MySQL (see .platform/services.yaml). Connection details are exposed
 # to the app as PLATFORM_RELATIONSHIPS and read in DESIRE/settings.py.
 relationships:
-  database: "db:app"
+  database: "db:mysql"
 
 hooks:
   build: |

@@ -1,22 +1,9 @@
-# Managed MariaDB. MariaDB uses mysql_native_password, so the pure-Python
-# mysql-connector (use_pure=True) connects with no extra auth options — unlike
-# MySQL 8's caching_sha2_password. The source apollo2 is an older MySQL, so the
-# dump imports cleanly.
-# Two schemas: `main` holds Django's own tables (default connection);
-# `desire_mito_as1` holds the imported mito research data (mito connection).
-# Platform.sh requires schema names to be lowercase ([0-9a-z_]); the source is
-# `DESIRE_mito_as1` but only the schema name changes case — the table names
-# (Alignment, Polymer_data, ...) are preserved by the dump.
+# Managed MariaDB. Default/minimal configuration (no custom schemas or
+# endpoints), which exposes one database `main` on the default `mysql`
+# endpoint — the config Upsun's console recommends, and the one that
+# initializes reliably. Both Django connections (default + mito) use `main`;
+# Django's own tables and the imported mito tables share it without colliding
+# (distinct table names).
 db:
   type: mariadb:10.11
   disk: 2048
-  configuration:
-    schemas:
-      - main
-      - desire_mito_as1
-    endpoints:
-      app:
-        default_schema: desire_mito_as1
-        privileges:
-          main: admin
-          desire_mito_as1: admin

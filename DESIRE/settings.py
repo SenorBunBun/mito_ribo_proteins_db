@@ -149,8 +149,10 @@ import base64, json
 _rel = os.environ.get('PLATFORM_RELATIONSHIPS')
 if _rel:
     _creds = json.loads(base64.b64decode(_rel))['database'][0]
-    DATABASES['default']['NAME'] = 'main'             # Django's own tables
-    DATABASES['mito']['NAME'] = 'desire_mito_as1'     # imported research data (lowercase schema on PSH)
+    # Single managed database `main` holds both Django's tables and the mito
+    # data (distinct table names, no collision).
+    DATABASES['default']['NAME'] = 'main'
+    DATABASES['mito']['NAME'] = 'main'
     for _alias in ('default', 'mito'):
         _db = DATABASES[_alias]
         _db['HOST'] = _creds['host']
