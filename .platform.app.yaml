@@ -47,6 +47,22 @@ hooks:
       -o /tmp/chisel.gz
     gzip -dc /tmp/chisel.gz > "$PLATFORM_APP_DIR/bin/chisel"
     chmod +x "$PLATFORM_APP_DIR/bin/chisel"
+  deploy: |
+    echo "=== Shell ==="
+    printenv | grep CHISEL || true
+
+    echo "=== Python ==="
+    python - <<'PY'
+    import os
+
+    print("CHISEL_UPSUN_HOST present:", "CHISEL_UPSUN_HOST" in os.environ)
+    print("CHISEL_UPSUN_HOST value:", repr(os.environ.get("CHISEL_UPSUN_HOST")))
+    print("CHISEL variables:", {
+        key: value
+        for key, value in os.environ.items()
+        if key.startswith("CHISEL")
+    })
+    PY
 
 web:
   commands:
