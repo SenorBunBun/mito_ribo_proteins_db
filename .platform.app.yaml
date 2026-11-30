@@ -10,6 +10,8 @@ disk: 512
 dependencies:
   nodejs:
     n: "*"
+  python:
+    supervisor: "*"
 
 variables:
   env:
@@ -33,14 +35,22 @@ hooks:
     # --- Frontend bundle (webpack 4) ---
     export NODE_OPTIONS=--openssl-legacy-provider
     npm install
-    npm run build            # -> static/bundles/ + webpack-stats.json
+    npm run build  # -> static/bundles/ + webpack-stats.json
 
     # --- Django static pipeline ---
     python manage.py collectstatic --noinput
 
+    # -- Install Chisel (pinned version) ---
+    mkdir -p "$PLATFORM_APP_DIR/bin"
+    curl -fsSL \
+      "https://github.com/jpillora/chisel/releases/download/v1.12.0/chisel_1.12.0_linux_amd64.gz" \
+      -o /tmp/chisel.gz
+    gzip -dc /tmp/chisel.gz > "$PLATFORM_APP_DIR/bin/chisel"
+    chmod +x "$PLATFORM_APP_DIR/bin/chisel"
+
 web:
   commands:
-    start: "gunicorn -w 4 -b unix:$SOCKET DESIRE.wsgi:application"
+    start: "supervisord -n -c supervisor.conf"
   upstream:
     socket_family: unix
   locations:

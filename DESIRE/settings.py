@@ -111,36 +111,36 @@ DATABASES = {
     'default': {
         'NAME': 'DESIRE',
         'ENGINE': 'mysql.connector.django',
-        'USER':  os.environ['DJANGO_USERNAME'],             #Write username here
-	'PASSWORD': os.environ['DJANGO_PASSWORD'],         #And password here
-	'HOST': '130.207.36.76',
+        'USER':  os.environ['DJANGO_USERNAME'],
+	    'PASSWORD': os.environ['DJANGO_PASSWORD'],
+	    'HOST': '130.207.36.76',
         'PORT': '3306',
         'OPTIONS': {
-          # isolation_level MUST be present (even as None): the mysql.connector
-          # Django backend does options.pop('isolation_level') and, if the key
-          # is missing, the KeyError skips applying ALL other OPTIONS below.
-          'isolation_level': None,
-          'autocommit': True,
-          'use_pure': True,
-          'connection_timeout': 2,
+            # isolation_level MUST be present (even as None): the mysql.connector
+            # Django backend does options.pop('isolation_level') and, if the key
+            # is missing, the KeyError skips applying ALL other OPTIONS below.
+            'isolation_level': None,
+            'autocommit': True,
+            'use_pure': True,
+            'connection_timeout': 2,
         },
     },
     
     'mito' : {
         'NAME': 'DESIRE_mito_as1',
         'ENGINE': 'mysql.connector.django',
-        'USER':  os.environ['DJANGO_USERNAME'],             #Write username here
-	'PASSWORD': os.environ['DJANGO_PASSWORD'],         #And password here
-	'HOST': '130.207.36.76',
+        'USER':  os.environ['DJANGO_USERNAME'], 
+	    'PASSWORD': os.environ['DJANGO_PASSWORD'],
+	    'HOST': '130.207.36.76',
         'PORT': '3306',
         'OPTIONS': {
-          # isolation_level MUST be present (even as None): the mysql.connector
-          # Django backend does options.pop('isolation_level') and, if the key
-          # is missing, the KeyError skips applying ALL other OPTIONS below.
-          'isolation_level': None,
-          'autocommit': True,
-          'use_pure': True,
-          'connection_timeout': 2,
+            # isolation_level MUST be present (even as None): the mysql.connector
+            # Django backend does options.pop('isolation_level') and, if the key
+            # is missing, the KeyError skips applying ALL other OPTIONS below.
+            'isolation_level': None,
+            'autocommit': True,
+            'use_pure': True,
+            'connection_timeout': 2,
         },
     },
 
@@ -154,16 +154,25 @@ DATABASES = {
         'HOST': '130.207.36.76',
         'PORT': '3306',
         'OPTIONS': {
-          # isolation_level MUST be present (even as None): the mysql.connector
-          # Django backend does options.pop('isolation_level') and, if the key
-          # is missing, the KeyError skips applying ALL other OPTIONS below.
-          'isolation_level': None,
-          'autocommit': True,
-          'use_pure': True,
-          'connection_timeout': 2,
+            # isolation_level MUST be present (even as None): the mysql.connector
+            # Django backend does options.pop('isolation_level') and, if the key
+            # is missing, the KeyError skips applying ALL other OPTIONS below.
+            'isolation_level': None,
+            'autocommit': True,
+            'use_pure': True,
+            'connection_timeout': 2,
         },
     }
 }
+
+# If in Upsun, change the connection host and port to the Chisel tunnel entrypoints.
+if os.getenv("PLATFORM_APPLICATION"):
+    DATABASES["default"]["HOST"] = os.environ['CHISEL_UPSUN_HOST']
+    DATABASES["default"]["PORT"] = os.environ['CHISEL_UPSUN_PORT']
+    DATABASES["mito"]["HOST"] = os.environ['CHISEL_UPSUN_HOST']
+    DATABASES["mito"]["PORT"] = os.environ['CHISEL_UPSUN_PORT']
+    DATABASES["ncRNA"]["HOST"] = os.environ['CHISEL_UPSUN_HOST']
+    DATABASES["ncRNA"]["PORT"] = os.environ['CHISEL_UPSUN_PORT']
 
 
 # Password validation
