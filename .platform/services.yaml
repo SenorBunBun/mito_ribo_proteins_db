@@ -1,11 +1,14 @@
-# Managed MySQL (Oracle MySQL 8.0, matching the source apollo2 DB).
+# Managed MariaDB. MariaDB uses mysql_native_password, so the pure-Python
+# mysql-connector (use_pure=True) connects with no extra auth options — unlike
+# MySQL 8's caching_sha2_password. The source apollo2 is an older MySQL, so the
+# dump imports cleanly.
 # Two schemas: `main` holds Django's own tables (default connection);
 # `desire_mito_as1` holds the imported mito research data (mito connection).
 # Platform.sh requires schema names to be lowercase ([0-9a-z_]); the source is
 # `DESIRE_mito_as1` but only the schema name changes case — the table names
 # (Alignment, Polymer_data, ...) are preserved by the dump.
 db:
-  type: oracle-mysql:8.0
+  type: mariadb:10.11
   disk: 2048
   configuration:
     schemas:

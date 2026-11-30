@@ -162,7 +162,6 @@ if _rel:
             'autocommit': True,
             'use_pure': True,
             'connection_timeout': 5,
-            'get_server_public_key': True,  # MySQL 8 caching_sha2 over internal net
         }
 
 
