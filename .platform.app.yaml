@@ -15,14 +15,17 @@ variables:
   env:
     DJANGO_ENV: "prod"
 
+# Managed MySQL (see .platform/services.yaml). Connection details are exposed
+# to the app as PLATFORM_RELATIONSHIPS and read in DESIRE/settings.py.
+relationships:
+  database: "db:app"
+
 hooks:
   build: |
     set -eu
 
     # --- Python deps ---
     pip install -r requirements.txt
-    # TwinCons pins an unbuildable scikit-learn; install it without deps.
-    pip install --no-deps -r requirements-nodeps.txt
 
     # --- Node 20 via `n` ---
     export N_PREFIX="$PLATFORM_APP_DIR/.n"
@@ -37,6 +40,13 @@ hooks:
 
     # --- Django static pipeline ---
     python manage.py collectstatic --noinput
+
+  deploy: |
+    set -eu
+    # `default` points at the managed DB's `main` schema; create Django's
+    # own tables there. The mito (DESIRE_mito_as1) tables are managed=False
+    # and come from the data import, so migrate never touches them.
+    python manage.py migrate --noinput
 
 web:
   commands:

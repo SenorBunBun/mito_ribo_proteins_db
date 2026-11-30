@@ -142,6 +142,29 @@ DATABASES = {
 
 }
 
+# --- Platform.sh managed MySQL: repoint default+mito at the managed service ---
+# When PLATFORM_RELATIONSHIPS is present (on Platform.sh) use the managed DB;
+# otherwise fall back to the external apollo2 host defined above (local dev).
+import base64, json
+_rel = os.environ.get('PLATFORM_RELATIONSHIPS')
+if _rel:
+    _creds = json.loads(base64.b64decode(_rel))['database'][0]
+    DATABASES['default']['NAME'] = 'main'             # Django's own tables
+    DATABASES['mito']['NAME'] = 'DESIRE_mito_as1'     # imported research data
+    for _alias in ('default', 'mito'):
+        _db = DATABASES[_alias]
+        _db['HOST'] = _creds['host']
+        _db['PORT'] = str(_creds['port'])
+        _db['USER'] = _creds['username']
+        _db['PASSWORD'] = _creds['password']
+        _db['OPTIONS'] = {
+            'isolation_level': None,
+            'autocommit': True,
+            'use_pure': True,
+            'connection_timeout': 5,
+            'get_server_public_key': True,  # MySQL 8 caching_sha2 over internal net
+        }
+
 
 # Password validation
 # https://docs.djangoproject.com/en/2.1/ref/settings/#auth-password-validators

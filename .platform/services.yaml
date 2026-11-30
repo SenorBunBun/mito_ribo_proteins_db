@@ -1,2 +1,16 @@
-# No managed services — the app connects directly to the external
-# apollo2 MySQL (130.207.36.76:3306), configured via settings.py + env vars.
+# Managed MySQL (Oracle MySQL 8.0, matching the source apollo2 DB).
+# Two schemas: `main` holds Django's own tables (default connection);
+# `DESIRE_mito_as1` holds the imported mito research data (mito connection).
+db:
+  type: oracle-mysql:8.0
+  disk: 2048
+  configuration:
+    schemas:
+      - main
+      - DESIRE_mito_as1
+    endpoints:
+      app:
+        default_schema: DESIRE_mito_as1
+        privileges:
+          main: admin
+          DESIRE_mito_as1: admin
