@@ -4,14 +4,29 @@
       <span class="sv-title">
         <span class="mono">{{ pdbId }}</span> · chain <span class="mono">{{ chainId }}</span>
       </span>
-      <button type="button" class="sv-btn" @click="toggleFullscreen">
-        {{ isFullscreen || isMaximized ? 'Exit full screen' : 'Full screen' }}
-      </button>
+      <span class="sv-actions">
+        <button
+          type="button"
+          class="sv-btn"
+          :disabled="status === 'loading'"
+          @click="toggleContext"
+        >
+          {{ showContext ? 'Show chain only' : 'Show ribosome context' }}
+        </button>
+        <button type="button" class="sv-btn" @click="toggleFullscreen">
+          {{ isFullscreen || isMaximized ? 'Exit full screen' : 'Full screen' }}
+        </button>
+      </span>
     </div>
     <div class="sv-stage">
       <div ref="canvas" class="sv-canvas"></div>
-      <div v-if="status === 'loading'" class="sv-overlay">Loading structure…</div>
-      <div v-else-if="status === 'error'" class="sv-overlay sv-error">{{ errorMsg }}</div>
+      <div v-if="status === 'loading'" class="sv-overlay">
+        {{ showContext ? 'Loading ribosome…' : 'Loading chain…' }}
+      </div>
+      <div v-else-if="status === 'error'" class="sv-overlay sv-error">
+        <div>{{ errorMsg }}</div>
+        <button type="button" class="sv-btn" @click="reload()">Try again</button>
+      </div>
     </div>
   </div>
 </template>
@@ -48,7 +63,19 @@ function loadMolstar() {
 }
 
 const HIGHLIGHT_COLOR = '#6b4fb7';
+// PDBe's ModelServer sometimes answers the first request for an entry with a
+// 503 while it warms up, then succeeds; retry a couple of times before
+// showing an error.
+const MAX_LOAD_RETRIES = 2;
+const RETRY_DELAY_MS = 1500;
 const BACKGROUND_CHAIN_COLOR = '#e4e1ec';
+
+// Chain-only view: PDBe's ModelServer returns just the requested author chain
+// (~100-200 KB) instead of the full ribosome (~10 MB).
+function chainOnlyUrl(pdbId, chainId) {
+  return `https://www.ebi.ac.uk/pdbe/model-server/v1/${encodeURIComponent(pdbId)}/atoms`
+    + `?auth_asym_id=${encodeURIComponent(chainId)}&encoding=bcif`;
+}
 
 export default {
   name: 'StructureViewer',
@@ -64,16 +91,22 @@ export default {
       // Fallback when the browser refuses the Fullscreen API (e.g. embedded
       // webviews): the frame is pinned over the whole window with CSS.
       isMaximized: false,
+      // Default is the chain by itself; the full ribosome is opt-in.
+      showContext: false,
     };
   },
   watch: {
     pdbId() {
-      if (!this.viewer) return;
-      this.status = 'loading';
-      this.viewer.visual.update({ moleculeId: this.pdbId.toLowerCase() }, true);
+      this.reload();
     },
     chainId() {
-      if (this.status === 'ready') this.highlightChain();
+      // In context mode the whole entry is already loaded, so a new chain of
+      // the same entry only needs re-highlighting.
+      if (this.showContext && this.loadedPdbId === this.pdbId) {
+        if (this.status === 'ready') this.highlightChain();
+      } else {
+        this.reload();
+      }
     },
   },
   mounted() {
@@ -88,6 +121,7 @@ export default {
     document.removeEventListener('webkitfullscreenchange', this.onFullscreenChange);
     document.removeEventListener('keydown', this.onKeydown);
     if (this.isFullscreen) this.exitFullscreen();
+    clearTimeout(this.retryTimer);
     if (this.loadSub) this.loadSub.unsubscribe();
     if (this.viewer && this.viewer.plugin) {
       try {
@@ -111,21 +145,56 @@ export default {
       this.viewer = new Plugin();
       this.loadSub = this.viewer.events.loadComplete.subscribe((ok) => {
         if (this.destroyed) return;
-        if (ok) this.highlightChain();
-        else this.fail(`Could not load structure ${this.pdbId}`);
+        if (ok) {
+          this.highlightChain();
+        } else if (this.retries < MAX_LOAD_RETRIES) {
+          this.retries += 1;
+          console.warn(`StructureViewer: load failed, retry ${this.retries}/${MAX_LOAD_RETRIES}`);
+          this.retryTimer = setTimeout(() => {
+            if (!this.destroyed) this.reload({ isRetry: true });
+          }, RETRY_DELAY_MS * this.retries);
+        } else {
+          this.fail(this.showContext
+            ? `Could not load structure ${this.pdbId}`
+            : `Could not load chain ${this.chainId} of ${this.pdbId}`);
+        }
       });
       try {
-        await this.viewer.render(this.$refs.canvas, {
-          moleculeId: this.pdbId.toLowerCase(),
-          hideControls: true,
-          sequencePanel: false,
-          hideCanvasControls: ['expand', 'controlToggle', 'controlInfo', 'selection', 'animation', 'trajectory'],
-          bgColor: { r: 255, g: 255, b: 255 },
-          visualStyle: 'cartoon',
-        });
+        this.retries = 0;
+        this.loadedPdbId = this.pdbId;
+        await this.viewer.render(this.$refs.canvas, this.viewerOptions());
       } catch (e) {
         this.fail(`Could not start the 3D viewer: ${e.message || e}`);
       }
+    },
+    // visual.update() replaces every option (it does not merge with the
+    // previous ones), so the full option set is rebuilt for each load.
+    viewerOptions() {
+      const pdb = this.pdbId.toLowerCase();
+      const opts = {
+        moleculeId: pdb,
+        hideControls: true,
+        sequencePanel: false,
+        hideCanvasControls: ['expand', 'controlToggle', 'controlInfo', 'selection', 'animation', 'trajectory'],
+        bgColor: { r: 255, g: 255, b: 255 },
+        visualStyle: 'cartoon',
+      };
+      if (!this.showContext) {
+        opts.customData = { url: chainOnlyUrl(pdb, this.chainId), format: 'cif', binary: true };
+      }
+      return opts;
+    },
+    reload({ isRetry = false } = {}) {
+      if (!this.viewer) return;
+      clearTimeout(this.retryTimer);
+      if (!isRetry) this.retries = 0;
+      this.status = 'loading';
+      this.loadedPdbId = this.pdbId;
+      this.viewer.visual.update(this.viewerOptions(), true);
+    },
+    toggleContext() {
+      this.showContext = !this.showContext;
+      this.reload();
     },
     async highlightChain() {
       try {
@@ -234,6 +303,13 @@ export default {
   cursor: pointer;
 }
 .sv-btn:hover { background: var(--purple-tint, #f5f1fc); }
+.sv-btn:disabled { opacity: 0.5; cursor: default; }
+.sv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
 .sv-stage {
   position: relative;
   height: 460px;
@@ -267,6 +343,8 @@ export default {
   z-index: 5;
 }
 .sv-error {
+  flex-direction: column;
+  gap: 10px;
   font-style: normal;
   color: #8a3a3a;
   padding: 0 24px;
