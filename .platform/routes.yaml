@@ -1,6 +1,8 @@
 "https://{default}/":
   type: upstream
   upstream: "app:http"
+  cache:
+    enabled: false # Disable HTTP Cache for go-live
 
 "https://www.{default}/":
   type: redirect
