@@ -46,7 +46,7 @@ MIDDLEWARE = [
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
-    'django.middleware.csrf.CsrfViewMiddleware',
+    #'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
@@ -54,8 +54,8 @@ MIDDLEWARE = [
 ]
 
 
-CSRF_HEADER_NAME = 'HTTP_X_CSRFTOKEN'
-CSRF_TRUSTED_ORIGINS = ['https://ribovision2.chemistry.gatech.edu:443','https://proteovision.chemistry.gatech.edu:443']
+#CSRF_HEADER_NAME = 'HTTP_X_CSRFTOKEN'
+#CSRF_TRUSTED_ORIGINS = ['https://ribovision2.chemistry.gatech.edu:443','https://proteovision.chemistry.gatech.edu:443']
 USE_X_FORWARDED_HOST = True
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
