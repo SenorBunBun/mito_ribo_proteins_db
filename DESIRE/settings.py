@@ -26,7 +26,6 @@ DEBUG = os.environ.get('DJANGO_ENV', 'dev') != 'prod'
 
 ALLOWED_HOSTS = ['*']
 
-
 # Application definition
 DATA_UPLOAD_MAX_MEMORY_SIZE = 20971520
 INSTALLED_APPS = [
@@ -59,21 +58,6 @@ CSRF_HEADER_NAME = 'HTTP_X_CSRFTOKEN'
 CSRF_TRUSTED_ORIGINS = ['https://ribovision2.chemistry.gatech.edu:443','https://proteovision.chemistry.gatech.edu:443']
 USE_X_FORWARDED_HOST = True
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
-
-# --- Upsun / Platform.sh: trust the generated environment domains ---
-# PLATFORM_ROUTES is a base64-encoded JSON map of the environment's URLs,
-# so we never have to hardcode the (per-environment) generated hostname.
-import base64, json, urllib.parse
-_routes_b64 = os.environ.get('PLATFORM_ROUTES')
-if _routes_b64:
-    try:
-        for _url in json.loads(base64.b64decode(_routes_b64).decode('utf-8')):
-            _host = urllib.parse.urlparse(_url).hostname
-            if _host and _host not in ALLOWED_HOSTS:
-                ALLOWED_HOSTS.append(_host)
-                CSRF_TRUSTED_ORIGINS.append(_host)
-    except Exception:
-        pass
 
 ROOT_URLCONF = 'DESIRE.urls'
 CORS_ORIGIN_ALLOW_ALL = True
