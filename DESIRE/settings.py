@@ -11,20 +11,18 @@ https://docs.djangoproject.com/en/2.1/ref/settings/
 """
 
 import os
+# Build paths inside the project like this: os.path.join(BASE_DIR, ...)
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# Log errors to stderr.
+# Add error logging: stream to stderr. In Upsun, this will go to the app logs.
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
     "handlers": {
-        "stderr": {"class": "logging.StreamHandler"},
+        "stderr": {"class": "logging.StreamHandler"},  # Write to stderr.
     },
     "root": {"handlers": ["stderr"], "level": "ERROR"},
 }
-
-# Build paths inside the project like this: os.path.join(BASE_DIR, ...)
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/2.1/howto/deployment/checklist/
@@ -35,7 +33,8 @@ SECRET_KEY = os.environ['DJANGO_SECRET_KEY']
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get('DJANGO_ENV', 'dev') != 'prod'
 
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = ['127.0.0.1', 'localhost', '130.207.36.76','apollo2.chemistry.gatech.edu','ribovision2.chemistry.gatech.edu','[::1]']
+
 
 # Application definition
 DATA_UPLOAD_MAX_MEMORY_SIZE = 20971520
@@ -69,6 +68,21 @@ CSRF_HEADER_NAME = 'HTTP_X_CSRFTOKEN'
 CSRF_TRUSTED_ORIGINS = ['https://ribovision2.chemistry.gatech.edu:443','https://proteovision.chemistry.gatech.edu:443']
 USE_X_FORWARDED_HOST = True
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+# --- Upsun / Platform.sh: trust the generated environment domains ---
+# PLATFORM_ROUTES is a base64-encoded JSON map of the environment's URLs,
+# so we never have to hardcode the (per-environment) generated hostname.
+import base64, json, urllib.parse
+_routes_b64 = os.environ.get('PLATFORM_ROUTES')
+if _routes_b64:
+    try:
+        for _url in json.loads(base64.b64decode(_routes_b64).decode('utf-8')):
+            _host = urllib.parse.urlparse(_url).hostname
+            if _host and _host not in ALLOWED_HOSTS:
+                ALLOWED_HOSTS.append(_host)
+                CSRF_TRUSTED_ORIGINS.append(_host)
+    except Exception:
+        pass
 
 ROOT_URLCONF = 'DESIRE.urls'
 CORS_ORIGIN_ALLOW_ALL = True
