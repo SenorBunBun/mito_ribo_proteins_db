@@ -17,6 +17,7 @@ A Django + Vue web app for browsing mitochondrial- and plastid-ribosomal protein
 | Build | Webpack 4 + vue-loader 15 | entry `./static/js/index.js`, output `static/bundles/` |
 | Integration | `django-webpack-loader` | `{% render_bundle 'main' %}` in `index.html` |
 | MSA viewer | Compiled UMD (`MSAV.umd.js`) | React under the hood, mounted alongside Vue via `ReactDOM.render`. Wiring deferred to phase 2. |
+| 3D structure viewer | `pdbe-molstar` 3.12.0 (Mol*) | Vendored in `static/vendor/pdbe-molstar/`, loaded on demand by `StructureViewer.vue`; structures are fetched client-side from PDBe by PDB id, chain highlighted by `auth_asym_id`. |
 | Python venv | `.venv` (Python 3.10) | Project-local, gitignored. **Use this venv for every Python command.** |
 
 ---
@@ -27,7 +28,6 @@ A Django + Vue web app for browsing mitochondrial- and plastid-ribosomal protein
 # clone, then (Python 3.10)
 python3.10 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-pip install --no-deps -r requirements-nodeps.txt   # TwinCons pins an unbuildable scikit-learn
 export DJANGO_SECRET_KEY='...'
 export DJANGO_USERNAME='...'      # read-write access to DESIRE_mito_as1
 export DJANGO_PASSWORD='...'
@@ -253,7 +253,7 @@ Review the diff before committing — `inspectdb` drops comments, may rename col
 5. **`Nomenclature` has other columns** (`MoleculeGroup`, `PhylogeneticOccurence`, etc.) — the UI intentionally ignores them. Use only `new_name`.
 6. **MSA viewer files are present but not wired.** `MSAV.umd.js` and friends are reserved for phase 2; don't delete them.
 7. **Cleanup history.** A prior mass cleanup removed `react-msa-viewer/`, `pdbe-rna-viewer/`, `pdb-topology-viewer/`, `populate_db/`, `desire_api/`, `.env/` (the old Python 3.6 venv), `node_modules/`, and most of `static/alignments/`. The old frontend (`DropDownTree.vue`) is gone; `MainPage.vue` is the replacement. `alignments/templates/alignments/index.html` still has a few `{% static 'alignments/...' %}` references pointing at deleted files — strip those when you touch that template.
-8. **Python deps are pinned for 3.10.** Install `requirements.txt` normally and `requirements-nodeps.txt` with `--no-deps` (TwinCons declares `scikit-learn==0.23.2`, which does not build on 3.10).
+8. **Python deps are pinned for 3.10.** Install `requirements.txt` normally. (The legacy TwinCons / ncRNA features and their `requirements-nodeps.txt` / `lncRNA_reqs.txt` dep lists were removed — the tool now uses only the `mito` database.)
 
 ---
 
