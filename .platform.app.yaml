@@ -23,8 +23,6 @@ hooks:
 
     # --- Python deps ---
     pip install -r requirements.txt
-    # TwinCons pins an unbuildable scikit-learn; install it without deps.
-    pip install --no-deps -r requirements-nodeps.txt
 
     # --- Node 20 via `n` ---
     export N_PREFIX="$PLATFORM_APP_DIR/.n"
