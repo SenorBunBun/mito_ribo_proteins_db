@@ -1,6 +1,9 @@
 "https://{default}/":
   type: upstream
   upstream: "app:http"
+  cache:
+    enabled: false # App responses are dynamic; the router must not cache them
+                   # (a cached 404/stale API response otherwise persists).
 
 "https://www.{default}/":
   type: redirect
