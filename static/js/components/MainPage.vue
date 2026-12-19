@@ -283,25 +283,58 @@
             </tr>
           </thead>
           <tbody>
-            <tr
-              v-for="r in results"
-              :key="r.id"
-              @click="openDetail(r.id)"
-              :class="{ selected: selectedDetail && selectedDetail.id === r.id }"
-            >
-              <td class="sel-col" @click.stop>
-                <input
-                  type="checkbox"
-                  :checked="isRowChecked(r.id)"
-                  @change="toggleRowChecked(r.id)"
-                />
-              </td>
-              <td class="mono">{{ r.protein_name || '—' }}</td>
-              <td>{{ r.strain_name || '—' }}</td>
-              <td>{{ r.evolutionary_origin || '—' }}</td>
-              <td class="truncate small" :title="r.sequence_location">{{ r.sequence_location || '—' }}</td>
-              <td class="truncate small" :title="r.assembly_location">{{ r.assembly_location || '—' }}</td>
-            </tr>
+            <template v-for="r in results">
+              <tr
+                :key="r.id"
+                @click="openDetail(r.id)"
+                :class="{ selected: selectedDetail && selectedDetail.id === r.id }"
+              >
+                <td class="sel-col" @click.stop>
+                  <input
+                    type="checkbox"
+                    :checked="isRowChecked(r.id)"
+                    @change="toggleRowChecked(r.id)"
+                  />
+                </td>
+                <td class="mono">{{ r.protein_name || '—' }}</td>
+                <td>{{ r.strain_name || '—' }}</td>
+                <td>{{ r.evolutionary_origin || '—' }}</td>
+                <td class="truncate small" :title="r.sequence_location">{{ r.sequence_location || '—' }}</td>
+                <td class="truncate small" :title="r.assembly_location">{{ r.assembly_location || '—' }}</td>
+              </tr>
+              <tr
+                v-if="selectedDetail && selectedDetail.id === r.id"
+                :key="`detail-${r.id}`"
+                class="seq-detail-row"
+              >
+                <td colspan="6">
+                  <div class="detail detail-inline">
+                    <header class="detail-header">
+                      <h3>{{ selectedDetail.protein_location_header || '(no header)' }}</h3>
+                      <button type="button" class="close-btn" @click.stop="selectedDetail = null" aria-label="Close">×</button>
+                    </header>
+                    <dl class="kv">
+                      <dt>Strain</dt><dd>{{ selectedDetail.strain_name }}</dd>
+                      <dt>Protein</dt><dd>{{ selectedDetail.protein_name || '—' }}</dd>
+                      <template v-if="selectedDetail.metadata && selectedDetail.metadata[0]">
+                        <dt>Prediction</dt><dd>{{ selectedDetail.metadata[0].prediction_type || '—' }}</dd>
+                        <dt>Origin</dt><dd>{{ selectedDetail.metadata[0].evolutionary_origin || '—' }}</dd>
+                        <dt>Assembly</dt><dd class="truncate-wide">{{ selectedDetail.metadata[0].assembly || '—' }}</dd>
+                        <dt>Sequence location</dt><dd class="truncate-wide">{{ selectedDetail.metadata[0].sequence_location || '—' }}</dd>
+                        <dt>Assembly location</dt><dd class="truncate-wide">{{ selectedDetail.metadata[0].assembly_location || '—' }}</dd>
+                        <dt>Data location</dt><dd class="truncate-wide">{{ selectedDetail.metadata[0].data_location || '—' }}</dd>
+                        <dt>Alternate name</dt><dd>{{ selectedDetail.metadata[0].alternate_name || '—' }}</dd>
+                        <dt>Fragment</dt><dd>{{ selectedDetail.metadata[0].fragment || '—' }}</dd>
+                      </template>
+                    </dl>
+                    <div v-if="selectedDetail.metadata && selectedDetail.metadata[0] && selectedDetail.metadata[0].fullseq" class="fullseq">
+                      <div class="fullseq-label">Sequence</div>
+                      <pre class="mono">{{ selectedDetail.metadata[0].fullseq }}</pre>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            </template>
           </tbody>
         </table>
         <div v-else-if="!loading" class="muted empty">No sequences match the current filters.</div>
@@ -439,32 +472,6 @@
       </nav>
 
       <!-- Detail panes -->
-      <aside v-if="activeMode === 'sequences' && selectedDetail" class="detail">
-        <header class="detail-header">
-          <h3>{{ selectedDetail.protein_location_header || '(no header)' }}</h3>
-          <button type="button" class="close-btn" @click="selectedDetail = null" aria-label="Close">×</button>
-        </header>
-        <dl class="kv">
-          <dt>Strain</dt><dd>{{ selectedDetail.strain_name }}</dd>
-          <dt>Protein</dt><dd>{{ selectedDetail.protein_name || '—' }}</dd>
-          <template v-if="selectedDetail.metadata && selectedDetail.metadata[0]">
-            <dt>Prediction</dt><dd>{{ selectedDetail.metadata[0].prediction_type || '—' }}</dd>
-            <dt>Origin</dt><dd>{{ selectedDetail.metadata[0].evolutionary_origin || '—' }}</dd>
-            <dt>Assembly</dt><dd class="truncate-wide">{{ selectedDetail.metadata[0].assembly || '—' }}</dd>
-            <dt>Sequence location</dt><dd class="truncate-wide">{{ selectedDetail.metadata[0].sequence_location || '—' }}</dd>
-            <dt>Assembly location</dt><dd class="truncate-wide">{{ selectedDetail.metadata[0].assembly_location || '—' }}</dd>
-            <dt>Data location</dt><dd class="truncate-wide">{{ selectedDetail.metadata[0].data_location || '—' }}</dd>
-            <dt>Alternate name</dt><dd>{{ selectedDetail.metadata[0].alternate_name || '—' }}</dd>
-            <dt>Fragment</dt><dd>{{ selectedDetail.metadata[0].fragment || '—' }}</dd>
-          </template>
-        </dl>
-        <div v-if="selectedDetail.metadata && selectedDetail.metadata[0] && selectedDetail.metadata[0].fullseq" class="fullseq">
-          <div class="fullseq-label">Sequence</div>
-          <pre class="mono">{{ selectedDetail.metadata[0].fullseq }}</pre>
-        </div>
-      </aside>
-
-
       <div
         v-show="activeMode === 'alignments' && selectedAlignment"
         class="msa-overlay"
@@ -829,6 +836,11 @@ export default {
       this.selectedChain = this.selectedChain && this.selectedChain.id === row.id ? null : row;
     },
     async openDetail(pdataId) {
+      // Toggle: clicking the already-open row closes the inline detail.
+      if (this.selectedDetail && this.selectedDetail.id === pdataId) {
+        this.selectedDetail = null;
+        return;
+      }
       this.detailLoading = true;
       try {
         const res = await fetch(`${this.apiBase}/api/sequences/${pdataId}/`);
@@ -1621,5 +1633,19 @@ export default {
 }
 .chain-viewer-row > td {
   padding: 4px 16px 18px;
+}
+.results-table tbody tr.seq-detail-row,
+.results-table tbody tr.seq-detail-row:hover {
+  cursor: default;
+  background: var(--purple-tint);
+}
+.seq-detail-row > td {
+  padding: 4px 16px 18px;
+}
+.detail-inline {
+  margin-top: 0;
+}
+.detail-inline::before {
+  background: var(--purple-tint);
 }
 </style>
